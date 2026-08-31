@@ -1,0 +1,906 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>นักแก้ปัญหาน้อย ป.1 (เกมผังงานสัญลักษณ์ 5 ด่าน & สตูดิโอร้านค้า)</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Canvas Confetti -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <!-- Google Fonts Prompt for Kid-Friendly Thai Typography -->
+    <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@400;600;800;900&display=swap" rel="stylesheet">
+
+    <style>
+        * {
+            font-family: 'Prompt', sans-serif;
+            user-select: none;
+            -webkit-user-select: none;
+            touch-action: manipulation;
+        }
+        .bg-pattern {
+            background-color: #f0fdf4;
+            background-image: radial-gradient(#86efac 2.5px, transparent 2.5px);
+            background-size: 30px 30px;
+        }
+        .bounce-hover {
+            transition: all 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+        .bounce-hover:hover {
+            transform: translateY(-2px) scale(1.02);
+        }
+        /* Flowchart Symbol Shapes according to standard rules */
+        /* Start/End: Rounded Rectangle / Capsule */
+        .flow-capsule {
+            border-radius: 9999px;
+            background: linear-gradient(135deg, #fb7185, #e11d48);
+            color: white;
+            border: 3px solid #f43f5e;
+            box-shadow: 0 3px 8px rgba(225, 29, 72, 0.25);
+        }
+        /* Action/Process: Sharp Cornered Rectangle */
+        .flow-action {
+            border-radius: 6px; /* Sharp rectangular box */
+            background: linear-gradient(135deg, #0284c7, #0369a1);
+            color: white;
+            border: 3px solid #0284c7;
+            box-shadow: 0 3px 8px rgba(2, 132, 199, 0.25);
+        }
+        .drop-zone-highlight {
+            border-color: #10b981 !important;
+            background-color: #d1fae5 !important;
+        }
+        .dragging {
+            opacity: 0.5;
+            transform: scale(0.95);
+        }
+        .shop-shelf-slot {
+            min-height: 70px;
+            border: 2px dashed #cbd5e1;
+            background-color: rgba(255, 255, 255, 0.85);
+        }
+    </style>
+</head>
+<body class="bg-pattern min-h-screen text-gray-800 flex flex-col justify-between p-2 md:p-3">
+
+    <div class="max-w-4xl mx-auto w-full flex-grow flex flex-col">
+        <!-- Header Bar -->
+        <header class="bg-white rounded-2xl p-2.5 md:p-3 mb-2.5 shadow-md flex justify-between items-center border-3 border-emerald-400">
+            <div class="flex items-center gap-2">
+                <button onclick="showMenu()" class="bg-emerald-500 hover:bg-emerald-600 text-white font-extrabold px-2.5 py-1.5 rounded-xl flex items-center gap-1 transition shadow-sm text-xs md:text-sm">
+                    <i class="fa-solid fa-house text-sm"></i>
+                    <span>หน้าหลัก</span>
+                </button>
+                <div>
+                    <h1 class="text-sm md:text-xl font-black text-emerald-700 leading-tight">นักแก้ปัญหาน้อย ป.1</h1>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2">
+                <div class="bg-amber-100 border border-amber-400 px-2.5 py-0.5 rounded-full flex items-center gap-1.5 shadow-inner">
+                    <span class="text-base">⭐</span>
+                    <span id="star-count" class="font-black text-amber-800 text-xs md:text-base">0 / 5</span>
+                </div>
+                <button onclick="toggleAudio()" id="audio-btn" class="bg-slate-100 hover:bg-slate-200 p-1.5 rounded-full text-slate-700 text-sm w-8 h-8 flex items-center justify-center">
+                    <i class="fa-solid fa-volume-high"></i>
+                </button>
+            </div>
+        </header>
+
+        <!-- Main Viewport -->
+        <main id="app-viewport" class="flex-grow flex flex-col">
+            
+            <!-- MENU SCREEN -->
+            <div id="menu-screen" class="bg-white/95 backdrop-blur rounded-2xl p-3 md:p-5 shadow-lg border-3 border-emerald-300 flex-grow flex flex-col justify-between">
+                <div>
+                    <!-- Welcome Mascot Banner -->
+                    <div class="bg-gradient-to-r from-emerald-100 to-teal-100 rounded-2xl p-3 flex items-center gap-3 mb-3 border-2 border-emerald-300 shadow-sm">
+                        <div class="text-4xl md:text-5xl animate-bounce">🐶</div>
+                        <div>
+                            <h2 class="font-black text-emerald-900 text-base md:text-xl">สวัสดีครับเพื่อนๆ ป.1!</h2>
+                            <p class="text-emerald-800 font-bold text-xs md:text-sm">มารู้จักสัญลักษณ์ผังงาน แล้วลากการ์ดมาเรียงลำดับกันเลย!</p>
+                        </div>
+                    </div>
+
+                    <!-- Flowchart Legend Preview for Kids -->
+                    <div class="bg-amber-50 rounded-xl p-2.5 mb-3 border border-amber-300 flex flex-wrap justify-around items-center gap-2">
+                        <div class="flex items-center gap-1.5">
+                            <span class="bg-rose-500 text-white font-black px-2.5 py-0.5 rounded-full text-[11px] md:text-xs">สี่เหลี่ยมขอบมน</span>
+                            <span class="font-black text-[11px] md:text-xs text-gray-700">= เริ่มต้น / สิ้นสุด</span>
+                        </div>
+                        <div class="flex items-center gap-1.5">
+                            <span class="bg-sky-600 text-white font-black px-2 py-0.5 rounded text-[11px] md:text-xs">สี่เหลี่ยมขอบเหลี่ยม</span>
+                            <span class="font-black text-[11px] md:text-xs text-gray-700">= ขั้นตอนทำงาน</span>
+                        </div>
+                        <div class="flex items-center gap-1.5">
+                            <span class="text-emerald-600 font-black text-sm">⬇️</span>
+                            <span class="font-black text-[11px] md:text-xs text-gray-700">= ลูกศรทิศทาง</span>
+                        </div>
+                    </div>
+
+                    <h3 class="font-black text-gray-800 text-sm md:text-base mb-2 flex items-center gap-1.5">
+                        🎯 เลือกด่านผังงานสัญลักษณ์ (5 ด่าน):
+                    </h3>
+
+                    <!-- 5 Symbol Levels Grid -->
+                    <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2.5 mb-3">
+                        <button onclick="startLevel(1)" class="bg-gradient-to-r from-blue-500 to-indigo-600 hover:from-blue-600 hover:to-indigo-700 text-white font-black p-2.5 rounded-xl bounce-hover flex items-center justify-between text-xs md:text-sm shadow-sm">
+                            <div class="flex items-center gap-2">
+                                <span class="text-xl">🪥</span>
+                                <span>ด่าน 1: การแปรงฟัน</span>
+                            </div>
+                            <span id="badge-1" class="text-[10px] bg-white/20 px-2 py-0.5 rounded-full font-bold">เริ่ม</span>
+                        </button>
+
+                        <button onclick="startLevel(2)" class="bg-gradient-to-r from-purple-500 to-pink-600 hover:from-purple-600 hover:to-pink-700 text-white font-black p-2.5 rounded-xl bounce-hover flex items-center justify-between text-xs md:text-sm shadow-sm">
+                            <div class="flex items-center gap-2">
+                                <span class="text-xl">👕</span>
+                                <span>ด่าน 2: แต่งตัวไปโรงเรียน</span>
+                            </div>
+                            <span id="badge-2" class="text-[10px] bg-white/20 px-2 py-0.5 rounded-full font-bold">เริ่ม</span>
+                        </button>
+
+                        <button onclick="startLevel(3)" class="bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-600 hover:to-teal-700 text-white font-black p-2.5 rounded-xl bounce-hover flex items-center justify-between text-xs md:text-sm shadow-sm">
+                            <div class="flex items-center gap-2">
+                                <span class="text-xl">🌱</span>
+                                <span>ด่าน 3: การปลูกต้นไม้</span>
+                            </div>
+                            <span id="badge-3" class="text-[10px] bg-white/20 px-2 py-0.5 rounded-full font-bold">เริ่ม</span>
+                        </button>
+
+                        <button onclick="startLevel(4)" class="bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-600 hover:to-orange-700 text-white font-black p-2.5 rounded-xl bounce-hover flex items-center justify-between text-xs md:text-sm shadow-sm">
+                            <div class="flex items-center gap-2">
+                                <span class="text-xl">🍳</span>
+                                <span>ด่าน 4: การทำไข่เจียว</span>
+                            </div>
+                            <span id="badge-4" class="text-[10px] bg-white/20 px-2 py-0.5 rounded-full font-bold">เริ่ม</span>
+                        </button>
+
+                        <button onclick="startLevel(5)" class="bg-gradient-to-r from-rose-500 to-red-600 hover:from-rose-600 hover:to-red-700 text-white font-black p-2.5 rounded-xl bounce-hover flex items-center justify-between text-xs md:text-sm shadow-sm sm:col-span-2 md:col-span-1">
+                            <div class="flex items-center gap-2">
+                                <span class="text-xl">🏫</span>
+                                <span>ด่าน 5: เดินทางไปโรงเรียน</span>
+                            </div>
+                            <span id="badge-5" class="text-[10px] bg-white/20 px-2 py-0.5 rounded-full font-bold">เริ่ม</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Shop Creator Mode Banner -->
+                <div id="creative-card-container" class="bg-gradient-to-r from-violet-600 to-purple-600 rounded-2xl p-3 text-white flex flex-col sm:flex-row items-center justify-between gap-2.5 shadow-md border-2 border-purple-300">
+                    <div class="flex items-center gap-2.5">
+                        <div class="bg-white/20 p-2 rounded-xl text-3xl">🏪</div>
+                        <div>
+                            <h4 class="font-black text-sm md:text-base">โหมดสร้างสรรค์: เปิดร้านค้าของฉัน!</h4>
+                            <p class="text-[11px] md:text-xs text-purple-100" id="creative-desc">เล่นผ่านครบทั้ง 5 ด่าน เพื่อปลดล็อกการสร้างร้านขายของเล่นและเกม!</p>
+                        </div>
+                    </div>
+                    <button id="creative-btn" onclick="openCreativeMode()" disabled class="w-full sm:w-auto bg-gray-300 text-gray-500 font-black px-3.5 py-1.5 rounded-xl cursor-not-allowed shadow transition text-xs">
+                        <i class="fa-solid fa-lock mr-1"></i> ล็อกอยู่
+                    </button>
+                </div>
+            </div>
+
+            <!-- GAME SCREEN WITH BIG PROMPT & VISUAL STORY PICTURE -->
+            <div id="game-screen" class="hidden bg-white/95 backdrop-blur rounded-2xl p-3 md:p-4 shadow-lg border-3 border-emerald-300 flex-grow flex-col justify-between">
+                <div>
+                    <!-- Header level info -->
+                    <div class="flex justify-between items-center mb-2 pb-1.5 border-b border-slate-100">
+                        <div class="flex items-center gap-2">
+                            <span id="stage-badge" class="bg-emerald-100 text-emerald-900 text-xs md:text-sm font-black px-2.5 py-0.5 rounded-full">ด่าน 1</span>
+                            <h2 id="stage-title" class="text-base md:text-lg font-black text-gray-800">ชื่อด่าน</h2>
+                        </div>
+                        <button onclick="showHint()" class="bg-amber-100 hover:bg-amber-200 text-amber-900 font-black px-2.5 py-1 rounded-xl text-xs flex items-center gap-1 border border-amber-300 shadow-xs">
+                            <span>💡 ใบ้ให้หน่อย</span>
+                        </button>
+                    </div>
+
+                    <!-- BIG QUESTION INSTRUCTION & VISUAL STORY BOX FOR EARLY READERS -->
+                    <div class="bg-gradient-to-r from-blue-50 to-indigo-50 border-2 border-blue-300 rounded-2xl p-3 mb-3 shadow-xs">
+                        <div class="flex items-center gap-2.5 mb-2">
+                            <span class="text-3xl md:text-4xl animate-pulse" id="mascot-instruction-icon">👉</span>
+                            <div>
+                                <h3 class="text-[10px] md:text-xs font-black text-blue-600 uppercase tracking-wide">โจทย์การทำงาน:</h3>
+                                <p id="stage-instruction" class="text-base md:text-xl text-blue-950 font-black leading-snug">คำสั่งโจทย์ตัวใหญ่พิเศษ</p>
+                            </div>
+                        </div>
+
+                        <!-- Visual Story Sequence Preview for Non-Readers -->
+                        <div class="mt-2 pt-2 border-t border-blue-200">
+                            <span class="text-[11px] md:text-xs font-black text-blue-900 mb-1.5 flex items-center gap-1">
+                                🖼️ <span>ดูภาพรวมขั้นตอนที่นี่ (สำหรับน้องๆ ที่ยังอ่านไม่คล่อง):</span>
+                            </span>
+                            <div id="stage-visual-story" class="flex flex-wrap items-center justify-around bg-white p-2 rounded-xl border border-blue-200 gap-1.5 shadow-inner">
+                                <!-- Dynamic Emoji Visual Sequence -->
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Target Slots Area (Drop Target) -->
+                    <div class="mb-3">
+                        <h4 class="text-xs md:text-sm font-black text-gray-700 mb-1 flex items-center gap-1">
+                            <i class="fa-solid fa-circle-arrow-down text-emerald-500 text-sm"></i> ลากสัญลักษณ์มาวางเรียงที่นี่ (จากบนลงล่าง):
+                        </h4>
+                        <div id="answer-slots" class="flex flex-col gap-1.5 min-h-[140px] bg-slate-100 p-2.5 rounded-2xl border-3 border-dashed border-slate-300 transition-all">
+                            <!-- Target slots built dynamically -->
+                        </div>
+                    </div>
+
+                    <!-- Card Source Pool -->
+                    <div>
+                        <h4 class="text-xs md:text-sm font-black text-gray-700 mb-1 flex items-center gap-1">
+                            <i class="fa-solid fa-hand-pointer text-blue-500 text-sm"></i> สัญลักษณ์ตัวเลือก (แตะหรือลากขึ้นไปวาง):
+                        </h4>
+                        <div id="card-pool" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2">
+                            <!-- Source cards built dynamically -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Bottom Action Controls -->
+                <div class="flex gap-2.5 mt-2.5 pt-2 border-t border-slate-100">
+                    <button onclick="resetCurrentLevel()" class="w-1/3 bg-slate-200 hover:bg-slate-300 text-slate-800 font-black py-1.5 px-2.5 rounded-xl text-xs transition">
+                        <i class="fa-solid fa-rotate-right mr-1"></i> เริ่มใหม่
+                    </button>
+                    <button onclick="checkAnswer()" class="w-2/3 bg-emerald-500 hover:bg-emerald-600 text-white font-black py-1.5 px-3 rounded-xl text-xs md:text-sm transition shadow-sm bounce-hover">
+                        <i class="fa-solid fa-circle-check mr-1"></i> ตรวจคำตอบเลย!
+                    </button>
+                </div>
+            </div>
+
+            <!-- CREATIVE SHOP STUDIO SCREEN (WITH CUSTOMIZABLE ITEMS & SHELVES) -->
+            <div id="creative-screen" class="hidden bg-white/95 backdrop-blur rounded-2xl p-3 md:p-4 shadow-lg border-3 border-purple-300 flex-grow flex-col justify-between">
+                <div>
+                    <div class="flex justify-between items-center mb-2 pb-1.5 border-b border-purple-100">
+                        <div class="flex items-center gap-2">
+                            <span class="bg-purple-100 text-purple-900 text-[10px] md:text-xs font-black px-2.5 py-0.5 rounded-full">โหมดสร้างสรรค์</span>
+                            <h2 class="text-base md:text-lg font-black text-gray-800">🏪 ตกแต่งร้านค้าและเลือกของขาย</h2>
+                        </div>
+                        <button onclick="showMenu()" class="text-xs bg-slate-200 hover:bg-slate-300 text-slate-700 font-black px-2.5 py-1 rounded-xl">ออก</button>
+                    </div>
+
+                    <!-- Shop customization grid -->
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-3 mb-2">
+                        <!-- Left Panel: Shop Options -->
+                        <div class="space-y-2">
+                            <div>
+                                <label class="block text-xs font-black text-purple-950 mb-1">1. ชื่อร้านค้า:</label>
+                                <select id="shop-name-select" onchange="updateShopDesign()" class="w-full bg-slate-50 border border-purple-300 rounded-xl p-1.5 text-xs font-bold text-purple-900">
+                                    <option value="ร้านของเล่นแสนสนุก">🧸 ร้านของเล่นแสนสนุก</option>
+                                    <option value="ร้านเกมมือถือและคอนโซล">🎮 ร้านเกมมือถือและคอนโซล</option>
+                                    <option value="ร้านไอศกรีมและขนมหวาน">🍦 ร้านไอศกรีมและขนมหวาน</option>
+                                    <option value="ร้านเครื่องเขียนน่ารัก">✏️ ร้านเครื่องเขียนน่ารัก</option>
+                                </select>
+                            </div>
+
+                            <div>
+                                <label class="block text-xs font-black text-purple-950 mb-1">2. เลือกมาสคอตหน้าร้าน:</label>
+                                <div class="flex gap-1.5">
+                                    <button onclick="selectShopMascot('🐶')" class="bg-purple-50 hover:bg-purple-100 border border-purple-300 p-1 rounded-xl text-xl flex-1">🐶</button>
+                                    <button onclick="selectShopMascot('🐱')" class="bg-purple-50 hover:bg-purple-100 border border-purple-300 p-1 rounded-xl text-xl flex-1">🐱</button>
+                                    <button onclick="selectShopMascot('🐰')" class="bg-purple-50 hover:bg-purple-100 border border-purple-300 p-1 rounded-xl text-xl flex-1">🐰</button>
+                                    <button onclick="selectShopMascot('🐼')" class="bg-purple-50 hover:bg-purple-100 border border-purple-300 p-1 rounded-xl text-xl flex-1">🐼</button>
+                                </div>
+                            </div>
+
+                            <div>
+                                <label class="block text-xs font-black text-purple-950 mb-1">3. เลือกสีหลังคาร้าน:</label>
+                                <div class="flex gap-1.5">
+                                    <button onclick="selectShopColor('from-rose-500 to-pink-500')" class="h-6 rounded-lg bg-gradient-to-r from-rose-500 to-pink-500 flex-1 border border-white shadow-xs"></button>
+                                    <button onclick="selectShopColor('from-blue-500 to-cyan-500')" class="h-6 rounded-lg bg-gradient-to-r from-blue-500 to-cyan-500 flex-1 border border-white shadow-xs"></button>
+                                    <button onclick="selectShopColor('from-amber-500 to-yellow-500')" class="h-6 rounded-lg bg-gradient-to-r from-amber-500 to-yellow-500 flex-1 border border-white shadow-xs"></button>
+                                    <button onclick="selectShopColor('from-emerald-500 to-teal-500')" class="h-6 rounded-lg bg-gradient-to-r from-emerald-500 to-teal-500 flex-1 border border-white shadow-xs"></button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Right Panel: Items Stock Picker -->
+                        <div>
+                            <label class="block text-xs font-black text-purple-950 mb-1">4. เลือกของมาใส่ในร้านค้า (แตะเพื่อวางบนชั้น):</label>
+                            <div class="grid grid-cols-4 gap-1.5 bg-slate-50 p-2 rounded-xl border border-purple-200">
+                                <button onclick="addShopItem('หมีน้อย', '🧸')" class="bg-white p-1 rounded-lg border border-slate-200 text-center hover:bg-purple-50">
+                                    <span class="text-xl block">🧸</span>
+                                    <span class="text-[9px] font-bold block">หมีน้อย</span>
+                                </button>
+                                <button onclick="addShopItem('จอยเกม', '🎮')" class="bg-white p-1 rounded-lg border border-slate-200 text-center hover:bg-purple-50">
+                                    <span class="text-xl block">🎮</span>
+                                    <span class="text-[9px] font-bold block">จอยเกม</span>
+                                </button>
+                                <button onclick="addShopItem('หุ่นยนต์', '🤖')" class="bg-white p-1 rounded-lg border border-slate-200 text-center hover:bg-purple-50">
+                                    <span class="text-xl block">🤖</span>
+                                    <span class="text-[9px] font-bold block">หุ่นยนต์</span>
+                                </button>
+                                <button onclick="addShopItem('ลูกบอล', '⚽')" class="bg-white p-1 rounded-lg border border-slate-200 text-center hover:bg-purple-50">
+                                    <span class="text-xl block">⚽</span>
+                                    <span class="text-[9px] font-bold block">ลูกบอล</span>
+                                </button>
+                                <button onclick="addShopItem('ไอศกรีม', '🍦')" class="bg-white p-1 rounded-lg border border-slate-200 text-center hover:bg-purple-50">
+                                    <span class="text-xl block">🍦</span>
+                                    <span class="text-[9px] font-bold block">ไอศกรีม</span>
+                                </button>
+                                <button onclick="addShopItem('เค้กส้ม', '🍰')" class="bg-white p-1 rounded-lg border border-slate-200 text-center hover:bg-purple-50">
+                                    <span class="text-xl block">🍰</span>
+                                    <span class="text-[9px] font-bold block">เค้กส้ม</span>
+                                </button>
+                                <button onclick="addShopItem('เครื่องบิน', '✈️')" class="bg-white p-1 rounded-lg border border-slate-200 text-center hover:bg-purple-50">
+                                    <span class="text-xl block">✈️</span>
+                                    <span class="text-[9px] font-bold block">เครื่องบิน</span>
+                                </button>
+                                <button onclick="addShopItem('กล่องสุ่ม', '🎁')" class="bg-white p-1 rounded-lg border border-slate-200 text-center hover:bg-purple-50">
+                                    <span class="text-xl block">🎁</span>
+                                    <span class="text-[9px] font-bold block">กล่องสุ่ม</span>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Shop Preview Graphic -->
+                    <div class="bg-purple-50/80 rounded-2xl p-2.5 border-2 border-purple-200 mb-2">
+                        <div id="shop-roof-banner" class="bg-gradient-to-r from-rose-500 to-pink-500 text-white rounded-xl p-2 shadow-xs text-center flex justify-between items-center mb-2">
+                            <span class="text-2xl" id="shop-mascot-display">🐶</span>
+                            <h3 id="shop-title-display" class="font-black text-xs md:text-sm">ร้านของเล่นแสนสนุก</h3>
+                            <span class="text-sm font-bold bg-white/20 px-2 py-0.5 rounded-full">OPEN</span>
+                        </div>
+
+                        <!-- Shelves -->
+                        <div class="grid grid-cols-3 gap-2">
+                            <div onclick="clearShelfSlot(0)" class="shop-shelf-slot rounded-xl p-1.5 flex flex-col items-center justify-center cursor-pointer hover:border-purple-400">
+                                <span id="shelf-icon-0" class="text-2xl">➕</span>
+                                <span id="shelf-text-0" class="text-[10px] font-bold text-slate-400">วางสินค้า 1</span>
+                            </div>
+                            <div onclick="clearShelfSlot(1)" class="shop-shelf-slot rounded-xl p-1.5 flex flex-col items-center justify-center cursor-pointer hover:border-purple-400">
+                                <span id="shelf-icon-1" class="text-2xl">➕</span>
+                                <span id="shelf-text-1" class="text-[10px] font-bold text-slate-400">วางสินค้า 2</span>
+                            </div>
+                            <div onclick="clearShelfSlot(2)" class="shop-shelf-slot rounded-xl p-1.5 flex flex-col items-center justify-center cursor-pointer hover:border-purple-400">
+                                <span id="shelf-icon-2" class="text-2xl">➕</span>
+                                <span id="shelf-text-2" class="text-[10px] font-bold text-slate-400">วางสินค้า 3</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="mt-2">
+                    <button onclick="launchCustomShopGame()" class="w-full bg-purple-600 hover:bg-purple-700 text-white font-black py-2 px-3 rounded-xl text-xs md:text-sm transition shadow-sm bounce-hover flex items-center justify-center gap-1.5">
+                        🚀 เปิดร้านค้าแล้วเริ่มเรียงผังงาน!
+                    </button>
+                </div>
+            </div>
+
+        </main>
+    </div>
+
+    <!-- Modal Dialog Popup -->
+    <div id="modal-overlay" class="hidden fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4 z-50">
+        <div class="bg-white rounded-2xl p-4 md:p-5 max-w-xs w-full text-center border-3 border-emerald-400 shadow-xl">
+            <h3 id="modal-title" class="text-base md:text-lg font-black text-gray-800 mb-1.5">แจ้งเตือน</h3>
+            <p id="modal-message" class="text-gray-600 font-bold mb-4 text-xs md:text-sm">ข้อความรายละเอียด</p>
+            <button id="modal-btn" class="w-full bg-emerald-500 hover:bg-emerald-600 text-white font-black py-2 px-3 rounded-xl text-xs md:text-sm shadow transition">
+                ตกลง
+            </button>
+        </div>
+    </div>
+
+    <script>
+        // Web Audio API Synthesizer
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        let audioEnabled = true;
+
+        function playSound(type) {
+            if (!audioEnabled) return;
+            try {
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+
+                if (type === 'click') {
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(500, audioCtx.currentTime);
+                    gain.gain.setValueAtTime(0.1, audioCtx.currentTime);
+                    gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.08);
+                    osc.start();
+                    osc.stop(audioCtx.currentTime + 0.08);
+                } else if (type === 'win') {
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(523.25, audioCtx.currentTime);
+                    osc.frequency.setValueAtTime(659.25, audioCtx.currentTime + 0.1);
+                    osc.frequency.setValueAtTime(783.99, audioCtx.currentTime + 0.2);
+                    gain.gain.setValueAtTime(0.2, audioCtx.currentTime);
+                    gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.4);
+                    osc.start();
+                    osc.stop(audioCtx.currentTime + 0.4);
+                } else if (type === 'error') {
+                    osc.type = 'sawtooth';
+                    osc.frequency.setValueAtTime(180, audioCtx.currentTime);
+                    osc.frequency.setValueAtTime(130, audioCtx.currentTime + 0.12);
+                    gain.gain.setValueAtTime(0.15, audioCtx.currentTime);
+                    gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.25);
+                    osc.start();
+                    osc.stop(audioCtx.currentTime + 0.25);
+                }
+            } catch (e) {
+                console.log(e);
+            }
+        }
+
+        function toggleAudio() {
+            audioEnabled = !audioEnabled;
+            const btn = document.getElementById('audio-btn');
+            btn.innerHTML = audioEnabled ? '<i class="fa-solid fa-volume-high"></i>' : '<i class="fa-solid fa-volume-xmark"></i>';
+        }
+
+        // 5 All-Symbol Flowchart Levels tailored for Grade 1 Kids
+        const gameLevels = {
+            1: {
+                title: "ด่านที่ 1: ขั้นตอนการแปรงฟัน",
+                instruction: "เรียงผังงานสัญลักษณ์การแปรงฟันให้ถูกต้อง",
+                visualStory: ['🔴 เริ่มต้น', '➡️', '🪥 บีบยาสีฟัน', '➡️', '😁 แปรงฟัน', '➡️', '🥛 บ้วนปาก', '➡️', '🔴 สิ้นสุด'],
+                hint: "เริ่มต้น (รูปแคปซูล) อยู่บนสุด -> ทำงาน (สี่เหลี่ยม) -> สิ้นสุด (รูปแคปซูล) อยู่ล่างสุด",
+                items: [
+                    { id: '1-1', text: 'เริ่มต้น', order: 1, shape: 'capsule', icon: '🔴' },
+                    { id: '1-2', text: 'บีบยาสีฟันใส่แปรง', order: 2, shape: 'action', icon: '🪥' },
+                    { id: '1-3', text: 'แปรงฟันให้ทั่วปาก', order: 3, shape: 'action', icon: '😁' },
+                    { id: '1-4', text: 'บ้วนปากด้วยน้ำสะอาด', order: 4, shape: 'action', icon: '🥛' },
+                    { id: '1-5', text: 'สิ้นสุด', order: 5, shape: 'capsule', icon: '🔴' }
+                ]
+            },
+            2: {
+                title: "ด่านที่ 2: แต่งตัวไปโรงเรียน",
+                instruction: "เรียงผังงานสัญลักษณ์การแต่งตัวก่อนไปโรงเรียน",
+                visualStory: ['🔴 เริ่มต้น', '➡️', '👕 ใส่เสื้อผ้า', '➡️', '🧦 ใส่ถุงเท้า', '➡️', '👟 ใส่รองเท้า', '➡️', '🔴 สิ้นสุด'],
+                hint: "ใส่ชุดนักเรียนก่อน -> แล้วจึงใส่ถุงเท้าและรองเท้าตามลำดับ",
+                items: [
+                    { id: '2-1', text: 'เริ่มต้น', order: 1, shape: 'capsule', icon: '🔴' },
+                    { id: '2-2', text: 'ใส่ชุดนักเรียน', order: 2, shape: 'action', icon: '👕' },
+                    { id: '2-3', text: 'ใส่ถุงเท้า', order: 3, shape: 'action', icon: '🧦' },
+                    { id: '2-4', text: 'ใส่รองเท้าผ้าใบ', order: 4, shape: 'action', icon: '👟' },
+                    { id: '2-5', text: 'สิ้นสุด', order: 5, shape: 'capsule', icon: '🔴' }
+                ]
+            },
+            3: {
+                title: "ด่านที่ 3: ขั้นตอนการปลูกต้นไม้",
+                instruction: "เรียงผังงานสัญลักษณ์ขั้นตอนปลูกต้นไม้",
+                visualStory: ['🔴 เริ่มต้น', '➡️', '🪴 พรวนดินใส่กระถาง', '➡️', '🌱 หยอดเมล็ด', '➡️', '💧 รดน้ำ', '➡️', '🔴 สิ้นสุด'],
+                hint: "ใส่ดินก่อน -> หยอดเมล็ดพืช -> รดน้ำต้นไม้",
+                items: [
+                    { id: '3-1', text: 'เริ่มต้น', order: 1, shape: 'capsule', icon: '🔴' },
+                    { id: '3-2', text: 'พรวนดินใส่กระถาง', order: 2, shape: 'action', icon: '🪴' },
+                    { id: '3-3', text: 'หยอดเมล็ดพืชลงดิน', order: 3, shape: 'action', icon: '🌱' },
+                    { id: '3-4', text: 'รดน้ำให้ชุ่มฉ่ำ', order: 4, shape: 'action', icon: '💧' },
+                    { id: '3-5', text: 'สิ้นสุด', order: 5, shape: 'capsule', icon: '🔴' }
+                ]
+            },
+            4: {
+                title: "ด่านที่ 4: ขั้นตอนการทำไข่เจียว",
+                instruction: "เรียงผังงานสัญลักษณ์การทอดไข่เจียวแสนอร่อย",
+                visualStory: ['🔴 เริ่มต้น', '➡️', '🥚 ตอกไข่ใส่นาม', '➡️', '🥣 ตีไข่', '➡️', '🍳 ทอดในกระทะ', '➡️', '🔴 สิ้นสุด'],
+                hint: "ตอกไข่ -> ตีไข่ -> เทลงกระทะทอด",
+                items: [
+                    { id: '4-1', text: 'เริ่มต้น', order: 1, shape: 'capsule', icon: '🔴' },
+                    { id: '4-2', text: 'ตอกไข่ใส่ชาม', order: 2, shape: 'action', icon: '🥚' },
+                    { id: '4-3', text: 'ตีไข่ให้เข้ากัน', order: 3, shape: 'action', icon: '🥣' },
+                    { id: '4-4', text: 'เททอดในกระทะร้อน', order: 4, shape: 'action', icon: '🍳' },
+                    { id: '4-5', text: 'สิ้นสุด', order: 5, shape: 'capsule', icon: '🔴' }
+                ]
+            },
+            5: {
+                title: "ด่านที่ 5: เดินทางไปโรงเรียน",
+                instruction: "เรียงผังงานสัญลักษณ์การเดินทางไปโรงเรียนอย่างปลอดภัย",
+                visualStory: ['🔴 เริ่มต้น', '➡️', '👀 มองขวาและซ้าย', '➡️', '🚶 เดินข้ามทางลายกนก', '➡️', '🏫 เข้าห้องเรียน', '➡️', '🔴 สิ้นสุด'],
+                hint: "มองทางให้ปลอดภัย -> เดินข้ามถนน -> เดินเข้าโรงเรียน",
+                items: [
+                    { id: '5-1', text: 'เริ่มต้น', order: 1, shape: 'capsule', icon: '🔴' },
+                    { id: '5-2', text: 'มองขวาและมองซ้าย', order: 2, shape: 'action', icon: '👀' },
+                    { id: '5-3', text: 'เดินข้ามทางลายกนก', order: 3, shape: 'action', icon: '🚶' },
+                    { id: '5-4', text: 'เดินเข้าห้องเรียน', order: 4, shape: 'action', icon: '🏫' },
+                    { id: '5-5', text: 'สิ้นสุด', order: 5, shape: 'capsule', icon: '🔴' }
+                ]
+            }
+        };
+
+        let currentLevelId = 1;
+        let selectedCards = [];
+        let availablePool = [];
+        let completedLevels = new Set();
+        let isCustomLevel = false;
+
+        function showMenu() {
+            playSound('click');
+            document.getElementById('menu-screen').classList.remove('hidden');
+            document.getElementById('game-screen').classList.add('hidden');
+            document.getElementById('creative-screen').classList.add('hidden');
+            updateBadges();
+        }
+
+        function updateBadges() {
+            document.getElementById('star-count').innerText = `${completedLevels.size} / 5`;
+            for (let i = 1; i <= 5; i++) {
+                const badge = document.getElementById(`badge-${i}`);
+                if (completedLevels.has(i)) {
+                    badge.innerText = 'ผ่านแล้ว ⭐';
+                    badge.className = 'text-[10px] bg-emerald-600 px-2 py-0.5 rounded-full text-white font-bold';
+                }
+            }
+
+            const creativeBtn = document.getElementById('creative-btn');
+            const creativeDesc = document.getElementById('creative-desc');
+            if (completedLevels.size >= 5) {
+                creativeBtn.disabled = false;
+                creativeBtn.className = 'w-full sm:w-auto bg-amber-400 hover:bg-amber-300 text-amber-950 font-black px-3.5 py-1.5 rounded-xl cursor-pointer shadow-sm bounce-hover transition text-xs';
+                creativeBtn.innerHTML = '✨ เข้าสู่สตูดิโอร้านค้า';
+                creativeDesc.innerText = 'เก่งมากๆ! ปลดล็อกการสร้างร้านค้าของตนเองแล้ว!';
+            }
+        }
+
+        function startLevel(levelId) {
+            playSound('click');
+            isCustomLevel = false;
+            currentLevelId = levelId;
+            const levelData = gameLevels[levelId];
+
+            document.getElementById('menu-screen').classList.add('hidden');
+            document.getElementById('game-screen').classList.remove('hidden');
+            document.getElementById('creative-screen').classList.add('hidden');
+
+            document.getElementById('stage-badge').innerText = `ด่าน ${levelId}`;
+            document.getElementById('stage-title').innerText = levelData.title;
+            document.getElementById('stage-instruction').innerText = levelData.instruction;
+
+            // Render Visual Story Sequence with Step Badges for Grade 1 Kids
+            const storyContainer = document.getElementById('stage-visual-story');
+            storyContainer.innerHTML = '';
+            levelData.visualStory.forEach((item, index) => {
+                const span = document.createElement('span');
+                if (item === '➡️') {
+                    span.className = "text-slate-400 font-black text-sm px-0.5";
+                    span.innerText = "➡️";
+                } else {
+                    span.className = "text-[11px] font-black text-blue-950 bg-blue-100/80 px-2 py-1 rounded-lg border border-blue-300 shadow-xs flex items-center gap-1";
+                    span.innerText = item;
+                }
+                storyContainer.appendChild(span);
+            });
+
+            // Randomize pool
+            availablePool = [...levelData.items].sort(() => Math.random() - 0.5);
+            selectedCards = [];
+
+            renderGameBoard();
+        }
+
+        function renderGameBoard() {
+            const slotsContainer = document.getElementById('answer-slots');
+            const cardPool = document.getElementById('card-pool');
+
+            if (!slotsContainer || !cardPool) return;
+
+            slotsContainer.innerHTML = '';
+            cardPool.innerHTML = '';
+
+            // Render Selected Cards in Order
+            if (selectedCards.length === 0) {
+                slotsContainer.innerHTML = `
+                    <div class="h-24 border-2 border-dashed border-slate-300 rounded-xl flex flex-col items-center justify-center text-slate-400 font-black text-xs p-2 text-center">
+                        <span class="text-2xl mb-0.5">👇</span>
+                        <span>แตะหรือลากสัญลักษณ์จากด้านล่างมาวางเรียงที่นี่</span>
+                    </div>
+                `;
+            } else {
+                selectedCards.forEach((item, index) => {
+                    const cardNode = createCardElement(item, index, 'selected');
+                    slotsContainer.appendChild(cardNode);
+
+                    // Insert directional arrow between items
+                    if (index < selectedCards.length - 1) {
+                        const arrowDiv = document.createElement('div');
+                        arrowDiv.className = 'flex justify-center my-0.5 text-emerald-500 text-base font-extrabold';
+                        arrowDiv.innerHTML = '<i class="fa-solid fa-down-long"></i>';
+                        slotsContainer.appendChild(arrowDiv);
+                    }
+                });
+            }
+
+            // Render Available Cards Pool
+            if (availablePool.length === 0) {
+                cardPool.innerHTML = `
+                    <div class="col-span-full p-2.5 bg-emerald-50 border border-emerald-300 rounded-xl text-center font-black text-emerald-800 text-xs">
+                        ✨ หนูเลือกสัญลักษณ์ครบหมดแล้ว! กดปุ่ม "ตรวจคำตอบเลย!" ด้านล่างได้เลยครับ
+                    </div>
+                `;
+            } else {
+                availablePool.forEach((item, index) => {
+                    const cardNode = createCardElement(item, index, 'pool');
+                    cardPool.appendChild(cardNode);
+                });
+            }
+
+            setupDragAndDrop();
+        }
+
+        function createCardElement(item, index, mode) {
+            const card = document.createElement('div');
+            card.draggable = true;
+            card.dataset.index = index;
+            card.dataset.mode = mode;
+
+            // Strict differentiation: Capsule vs Sharp Rectangle
+            let shapeStyle = item.shape === 'capsule' 
+                ? "flow-capsule px-3 py-2 shadow-xs cursor-grab flex items-center justify-between gap-2 font-black text-xs md:text-sm active:cursor-grabbing" 
+                : "flow-action px-3 py-2 shadow-xs cursor-grab flex items-center justify-between gap-2 font-black text-xs md:text-sm active:cursor-grabbing";
+
+            card.className = shapeStyle;
+
+            card.innerHTML = `
+                <div class="flex items-center gap-2">
+                    <span class="text-2xl md:text-3xl">${item.icon || '📌'}</span>
+                    <span class="font-black text-xs md:text-sm text-white">${item.text}</span>
+                </div>
+                <div class="text-[10px] md:text-xs px-2 py-0.5 rounded-lg font-black bg-white/30 text-white">
+                    ${mode === 'selected' ? '✖ เอาออก' : '➕ เลือก'}
+                </div>
+            `;
+
+            card.onclick = () => {
+                playSound('click');
+                if (mode === 'pool') {
+                    availablePool.splice(index, 1);
+                    selectedCards.push(item);
+                } else {
+                    selectedCards.splice(index, 1);
+                    availablePool.push(item);
+                }
+                renderGameBoard();
+            };
+
+            return card;
+        }
+
+        // HTML5 Drag & Drop Support
+        let draggedIndex = null;
+        let draggedMode = null;
+
+        function setupDragAndDrop() {
+            const cards = document.querySelectorAll('#app-viewport [draggable=true]');
+            const slotsContainer = document.getElementById('answer-slots');
+
+            cards.forEach(card => {
+                card.addEventListener('dragstart', (e) => {
+                    draggedIndex = parseInt(card.dataset.index);
+                    draggedMode = card.dataset.mode;
+                    card.classList.add('dragging');
+                });
+
+                card.addEventListener('dragend', () => {
+                    card.classList.remove('dragging');
+                });
+            });
+
+            slotsContainer.addEventListener('dragover', (e) => {
+                e.preventDefault();
+                slotsContainer.classList.add('drop-zone-highlight');
+            });
+
+            slotsContainer.addEventListener('dragleave', () => {
+                slotsContainer.classList.remove('drop-zone-highlight');
+            });
+
+            slotsContainer.addEventListener('drop', (e) => {
+                e.preventDefault();
+                slotsContainer.classList.remove('drop-zone-highlight');
+                if (draggedMode === 'pool' && draggedIndex !== null) {
+                    playSound('click');
+                    const movedItem = availablePool.splice(draggedIndex, 1)[0];
+                    selectedCards.push(movedItem);
+                    draggedIndex = null;
+                    draggedMode = null;
+                    renderGameBoard();
+                }
+            });
+        }
+
+        function checkAnswer() {
+            const levelData = isCustomLevel ? customGameData : gameLevels[currentLevelId];
+
+            if (selectedCards.length < levelData.items.length) {
+                playSound('error');
+                showModal('⚠️ ยังวางสัญลักษณ์ไม่ครบครับ', 'หนูน้อยช่วยลากวางสัญลักษณ์ให้ครบทุกขั้นตอนก่อนนะ', 'ตกลง');
+                return;
+            }
+
+            let isCorrect = true;
+            for (let i = 0; i < selectedCards.length; i++) {
+                if (selectedCards[i].order !== i + 1) {
+                    isCorrect = false;
+                    break;
+                }
+            }
+
+            if (isCorrect) {
+                playSound('win');
+                confetti({ particleCount: 100, spread: 70, origin: { y: 0.6 } });
+
+                if (!isCustomLevel) {
+                    completedLevels.add(currentLevelId);
+                    updateBadges();
+                }
+
+                showModal(
+                    '🎉 ถูููกต้องแล้วครับ!',
+                    'เก่งมากๆ เลย! หนูเรียงสัญลักษณ์ผังงานขั้นตอนได้อย่างถูกต้อง!',
+                    isCustomLevel ? 'กลับไปหน้าหลัก' : (currentLevelId < 5 ? 'ไปด่านต่อไป 🚀' : 'ปลดล็อกสตูดิโอสร้างร้านค้าแล้ว! 🏪'),
+                    () => {
+                        if (isCustomLevel) {
+                            showMenu();
+                        } else if (currentLevelId < 5) {
+                            startLevel(currentLevelId + 1);
+                        } else {
+                            openCreativeMode();
+                        }
+                    }
+                );
+            } else {
+                playSound('error');
+                showModal('❌ ลองเรียงใหม่อีกทีนะ!', 'เริ่มต้น (แคปซูล) ต้องอยู่บนสุด และ สิ้นสุด (แคปซูล) ต้องอยู่ล่างสุดนะ', 'พยายามอีกครั้ง');
+            }
+        }
+
+        function resetCurrentLevel() {
+            playSound('click');
+            if (isCustomLevel) {
+                launchCustomShopGame();
+            } else {
+                startLevel(currentLevelId);
+            }
+        }
+
+        function showHint() {
+            playSound('click');
+            const levelData = isCustomLevel ? customGameData : gameLevels[currentLevelId];
+            showModal('💡 คำใบ้ผังงาน', levelData.hint || 'เริ่มต้น (รูปแคปซูล) อยู่แรกสุด และ สิ้นสุด อยู่ท้ายสุดครับ', 'เข้าใจแล้ว');
+        }
+
+        function showModal(title, message, btnText, callback = null) {
+            document.getElementById('modal-title').innerText = title;
+            document.getElementById('modal-message').innerText = message;
+            const btn = document.getElementById('modal-btn');
+            btn.innerText = btnText;
+            
+            btn.onclick = () => {
+                closeModal();
+                if (callback) callback();
+            };
+
+            document.getElementById('modal-overlay').classList.remove('hidden');
+        }
+
+        function closeModal() {
+            playSound('click');
+            document.getElementById('modal-overlay').classList.add('hidden');
+        }
+
+        // --- CREATIVE MODE: SHOP BUILDER SYSTEM ---
+        let shopItems = [null, null, null];
+        let shopMascot = '🐶';
+        let shopTheme = 'from-rose-500 to-pink-500';
+        let customGameData = null;
+
+        function openCreativeMode() {
+            playSound('click');
+            document.getElementById('menu-screen').classList.add('hidden');
+            document.getElementById('game-screen').classList.add('hidden');
+            document.getElementById('creative-screen').classList.remove('hidden');
+            updateShopDesign();
+        }
+
+        function updateShopDesign() {
+            const title = document.getElementById('shop-name-select').value;
+            document.getElementById('shop-title-display').innerText = title;
+            document.getElementById('shop-mascot-display').innerText = shopMascot;
+            document.getElementById('shop-roof-banner').className = `bg-gradient-to-r ${shopTheme} text-white rounded-xl p-2 shadow-xs text-center flex justify-between items-center mb-2`;
+        }
+
+        function selectShopMascot(mascotEmoji) {
+            playSound('click');
+            shopMascot = mascotEmoji;
+            updateShopDesign();
+        }
+
+        function selectShopColor(themeClass) {
+            playSound('click');
+            shopTheme = themeClass;
+            updateShopDesign();
+        }
+
+        function addShopItem(itemName, itemIcon) {
+            playSound('click');
+            // Find first empty shelf slot
+            let emptyIndex = shopItems.findIndex(slot => slot === null);
+            if (emptyIndex !== -1) {
+                shopItems[emptyIndex] = { name: itemName, icon: itemIcon };
+                renderShelves();
+            }
+        }
+
+        function clearShelfSlot(slotIndex) {
+            playSound('click');
+            shopItems[slotIndex] = null;
+            renderShelves();
+        }
+
+        function renderShelves() {
+            for (let i = 0; i < 3; i++) {
+                const iconEl = document.getElementById(`shelf-icon-${i}`);
+                const textEl = document.getElementById(`shelf-text-${i}`);
+                if (shopItems[i]) {
+                    iconEl.innerText = shopItems[i].icon;
+                    textEl.innerText = shopItems[i].name;
+                    textEl.className = "text-[10px] font-black text-purple-900";
+                } else {
+                    iconEl.innerText = "➕";
+                    textEl.innerText = `วางสินค้า ${i + 1}`;
+                    textEl.className = "text-[10px] font-bold text-slate-400";
+                }
+            }
+        }
+
+        function launchCustomShopGame() {
+            playSound('click');
+            const shopTitle = document.getElementById('shop-name-select').value;
+            
+            // Build flowchart for the player's custom store
+            const activeItems = shopItems.filter(item => item !== null);
+            const chosenItemName = activeItems.length > 0 ? activeItems[0].name : "สินค้าสุดพิเศษ";
+            const chosenItemIcon = activeItems.length > 0 ? activeItems[0].icon : "🎁";
+
+            customGameData = {
+                title: `🏪 ผังงานร้านค้า: ${shopTitle}`,
+                instruction: `เรียงผังงานขั้นตอนเปิดร้านค้าและขาย ${chosenItemName}`,
+                visualStory: ['🔴 เริ่มต้น', '➡️', '🏪 เปิดร้านค้า', '➡️', `🛍️ ขาย ${chosenItemName}`, '➡️', '🪙 คิดเงิน', '➡️', '🔴 สิ้นสุด'],
+                hint: "เริ่มต้น (ขอบมน) -> เปิดร้านค้า -> หยิบสินค้า -> สิ้นสุด (ขอบมน)",
+                items: [
+                    { id: 'c-1', text: 'เริ่มต้น', order: 1, shape: 'capsule', icon: '🔴' },
+                    { id: 'c-2', text: `เปิดร้านค้าและทักทายลูกค้า`, order: 2, shape: 'action', icon: shopMascot },
+                    { id: 'c-3', text: `หยิบสินค้า ${chosenItemName} ให้ลูกค้า`, order: 3, shape: 'action', icon: chosenItemIcon },
+                    { id: 'c-4', text: `รับเงินและกล่าวขอบคุณ`, order: 4, shape: 'action', icon: '🪙' },
+                    { id: 'c-5', text: 'สิ้นสุด', order: 5, shape: 'capsule', icon: '🔴' }
+                ]
+            };
+
+            isCustomLevel = true;
+            document.getElementById('creative-screen').classList.add('hidden');
+            document.getElementById('game-screen').classList.remove('hidden');
+
+            document.getElementById('stage-badge').innerText = `ร้านค้าของคุณ`;
+            document.getElementById('stage-title').innerText = customGameData.title;
+            document.getElementById('stage-instruction').innerText = customGameData.instruction;
+
+            // Render visual story for shop
+            const storyContainer = document.getElementById('stage-visual-story');
+            storyContainer.innerHTML = '';
+            customGameData.visualStory.forEach(item => {
+                const span = document.createElement('span');
+                if (item === '➡️') {
+                    span.className = "text-slate-400 font-black text-xs px-0.5";
+                    span.innerText = "➡️";
+                } else {
+                    span.className = "text-[11px] font-black text-blue-950 bg-blue-100/80 px-2 py-0.5 rounded-lg border border-blue-300";
+                    span.innerText = item;
+                }
+                storyContainer.appendChild(span);
+            });
+
+            availablePool = [...customGameData.items].sort(() => Math.random() - 0.5);
+            selectedCards = [];
+
+            renderGameBoard();
+        }
+
+        window.onload = () => {
+            updateBadges();
+        };
+    </script>
+</body>
+</html>
